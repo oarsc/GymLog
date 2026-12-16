@@ -19,14 +19,8 @@ import org.oar.gymlog.ui.workout.details.WorkoutDetailsActivity
 import org.oar.gymlog.util.Constants.IntentReference
 import org.oar.gymlog.util.Data
 
-/**
- * A fragment representing a list of Items.
- */
 class WorkoutsFragment : ResultLauncherFragment() {
-/**
- * Mandatory empty constructor for the fragment manager to instantiate the
- * fragment (e.g. upon screen orientation changes).
- */
+	private lateinit var binding: FragmentListWorkoutsBinding
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -34,6 +28,7 @@ class WorkoutsFragment : ResultLauncherFragment() {
 		savedInstanceState: Bundle?
 	): View = FragmentListWorkoutsBinding.inflate(inflater, container, false)
 		.apply {
+			binding = this
 			toolbar.setNavigationOnClickListener {
 				requireActivity().onBackPressedDispatcher.onBackPressed()
 			}
@@ -59,10 +54,22 @@ class WorkoutsFragment : ResultLauncherFragment() {
 		}
 		.root
 
+	override fun onActivityResult(intentReference: IntentReference, data: Intent) {
+		if (intentReference == IntentReference.WORKOUT_DETAILS &&
+			data.getBooleanExtra("refresh", false)
+		) {
+			binding.workoutsList.apply {
+				val initSize = size
+				setListData(Data.workouts)
+				dynamicallyItemsChangedBySize(initSize)
+			}
+		}
+	}
+
 	private fun onWorkoutClicked(workout: Workout) {
 		val intent = Intent(context, WorkoutDetailsActivity::class.java)
 		intent.putExtra("workoutId", workout.id)
-		startActivity(intent, IntentReference.WORKOUT_DETAILS)
+		startActivityForResult(intent, IntentReference.WORKOUT_DETAILS)
 	}
 
 	inner class WorkoutListHandler : SimpleListHandler<Workout, ListitemWorkoutBinding> {

@@ -1,6 +1,7 @@
 package org.oar.gymlog.room.daos
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
@@ -19,4 +20,7 @@ interface WorkoutDao {
 
     @Insert
     fun insertAll(workouts: List<WorkoutEntity>): LongArray
+
+    @Delete
+    fun delete(workout: WorkoutEntity): Int
 }

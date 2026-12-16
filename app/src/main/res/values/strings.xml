@@ -122,11 +122,16 @@
     <string name="dialog_write_new_gym">Write the name of the new Gym</string>
     <string name="dialog_remove_log">Remove log</string>
     <string name="dialog_remove_exercise">Remove exercise</string>
+    <string name="dialog_remove_workout">Remove workout</string>
+    <string name="dialog_rename_workout">Rename workout</string>
     <string name="dialog_remove_weight_period">Remove weight period</string>
     <string name="dialog_remove_weight_period_modification">Remove modification</string>
     <string name="dialog_confirm_remove_exercise_title">Removing exercise</string>
     <string name="dialog_confirm_remove_exercise_text">This process wil remove this exercise.
     All its history will be removed as well. Do you want to proceed?</string>
+    <string name="dialog_confirm_remove_workout_title">Removing workout</string>
+    <string name="dialog_confirm_remove_workout_text">This process will remove this workout.
+    Do you want to proceed?</string>
     <string name="dialog_confirm_remove_log_title">Removing log entry</string>
     <string name="dialog_confirm_remove_log_text">Are you sure you want to remove this log entry?</string>
     <string name="dialog_confirm_remove_weight_period_title">Removing weight period</string>
