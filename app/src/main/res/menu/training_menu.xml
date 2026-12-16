@@ -19,4 +19,9 @@
         android:title="@string/text_show_totals"
         app:showAsAction="never"/>
 
+    <item
+        android:id="@+id/createWorkoutButton"
+        android:title="@string/text_create_workout"
+        app:showAsAction="never"/>
+
 </menu>

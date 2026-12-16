@@ -12,10 +12,14 @@ import org.oar.gymlog.model.Bit
 import org.oar.gymlog.model.GymRelation
 import org.oar.gymlog.model.Muscle
 import org.oar.gymlog.model.Training
+import org.oar.gymlog.model.Workout
+import org.oar.gymlog.model.WorkoutExercise
+import org.oar.gymlog.model.WorkoutSet
 import org.oar.gymlog.room.AppDatabase
 import org.oar.gymlog.ui.common.DatabaseAppCompatActivity
 import org.oar.gymlog.ui.common.animations.ResizeHeightAnimation
 import org.oar.gymlog.ui.common.components.listView.MultipleListView.Companion.cast
+import org.oar.gymlog.ui.common.dialogs.EditTextDialogFragment
 import org.oar.gymlog.ui.common.dialogs.EditTrainingDialogFragment
 import org.oar.gymlog.ui.main.history.HistoryFragment.Companion.getTrainingData
 import org.oar.gymlog.ui.main.history.TrainingData
@@ -27,6 +31,7 @@ import org.oar.gymlog.util.DateUtils.getTimeString
 import org.oar.gymlog.util.DateUtils.minutesToTimeString
 import org.oar.gymlog.util.extensions.ComponentsExts.mustRefreshParent
 import org.oar.gymlog.util.extensions.DatabaseExts.dbThread
+import org.oar.gymlog.util.extensions.MessagingExts.toast
 import org.oar.gymlog.util.extensions.PreferencesExts.loadBoolean
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -157,8 +162,76 @@ class TrainingActivity : DatabaseAppCompatActivity<ActivityTrainingBinding>(Acti
                 trainingListHandler.showTotals = menuItem.isChecked
                 historyList.notifyDataSetChanged()
             }
+            R.id.createWorkoutButton -> {
+                showCreateWorkoutDialog()
+            }
         }
         return false
+    }
+
+    private fun showCreateWorkoutDialog() {
+        EditTextDialogFragment(
+            title = R.string.title_create_workout,
+            confirm = { result ->
+                val name = result.trim()
+                when {
+                    name.isEmpty() -> toast(R.string.validation_name)
+                    Data.workouts.any { it.name.equals(name, ignoreCase = true) } ->
+                        toast(R.string.validation_workout_name_exists)
+                    else -> createWorkoutFromTraining(name)
+                }
+            }
+        ).show(supportFragmentManager, null)
+    }
+
+    private fun createWorkoutFromTraining(name: String) {
+        dbThread { db ->
+            val workout = Workout(name = name).apply {
+                id = db.workoutDao().insert(toEntity()).toInt()
+                exercises = buildWorkoutExercises(workout = this)
+            }
+
+            db.workoutExerciseDao()
+                .insertAll(workout.exercises.map(WorkoutExercise::toEntity))
+                .zip(workout.exercises)
+                .forEach { (generatedId, workoutExercise) ->
+                    workoutExercise.id = generatedId.toInt()
+                }
+
+            db.workoutSetDao().insertAll(
+                workout.exercises.flatMap {
+                    it.sets.map(WorkoutSet::toEntity)
+                }
+            )
+
+            Data.workouts.add(workout)
+            runOnUiThread { toast(R.string.text_workout_created) }
+        }
+    }
+
+    private fun buildWorkoutExercises(workout: Workout): List<WorkoutExercise> = buildList {
+        rowsData.forEach { trainingRow ->
+            val superSet = trainingRow.superSet ?: 0
+
+            trainingRow.variations.forEach { variation ->
+                val bits = trainingRow.filter { it.variation === variation }
+
+                val exercise = WorkoutExercise(
+                    superSet = superSet,
+                    workout = workout,
+                    variation = variation
+                )
+                exercise.sets = bits.mapIndexed { index, bit ->
+                    WorkoutSet(
+                        order = index,
+                        reps = bit.reps,
+                        note = bit.note,
+                        workoutExercise = exercise
+                    )
+                }
+                add(exercise)
+            }
+        }
     }
 
     @SuppressLint("SetTextI18n")
