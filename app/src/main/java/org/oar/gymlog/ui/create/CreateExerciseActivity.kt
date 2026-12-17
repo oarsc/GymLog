@@ -342,9 +342,6 @@ class CreateExerciseActivity : DatabaseAppCompatActivity<ActivityCreateBinding>(
 		val size = allMuscles.size
 		val musclesList = if (primary) exercise.primaryMuscles else exercise.secondaryMuscles
 
-		val builder = AlertDialog.Builder(this@CreateExerciseActivity)
-		builder.setTitle(if (primary) R.string.form_primary_muscles else R.string.form_secondary_muscles)
-
 		val muscleNames = arrayOfNulls<CharSequence>(size)
 		val selectedIndexes = BooleanArray(size)
 
@@ -353,19 +350,21 @@ class CreateExerciseActivity : DatabaseAppCompatActivity<ActivityCreateBinding>(
 			selectedIndexes[idx] = musclesList.contains(muscle)
 		}
 
-		builder.setMultiChoiceItems(muscleNames, selectedIndexes) { _,_,_ -> }
-		builder.setNegativeButton(R.string.button_cancel) { _,_ -> }
-		builder.setPositiveButton(R.string.button_confirm) { _,_ ->
-			musclesList.clear()
-			for (i in 0 until size) {
-				if (selectedIndexes[i]) {
-					musclesList.add(allMuscles[i])
+		AlertDialog.Builder(this@CreateExerciseActivity)
+			.setTitle(if (primary) R.string.form_primary_muscles else R.string.form_secondary_muscles)
+			.setMultiChoiceItems(muscleNames, selectedIndexes) { _,_,_ -> }
+			.setNegativeButton(R.string.button_cancel) { _,_ -> }
+			.setPositiveButton(R.string.button_confirm) { _,_ ->
+				musclesList.clear()
+				for (i in 0 until size) {
+					if (selectedIndexes[i]) {
+						musclesList.add(allMuscles[i])
+					}
 				}
+				option.valueStr = getMusclesLabelText(musclesList)
+				option.update()
 			}
-			option.valueStr = getMusclesLabelText(musclesList)
-			option.update()
-		}
-		builder.show()
+			.show()
 	}
 
 	private fun editVariations() {
@@ -375,7 +374,7 @@ class CreateExerciseActivity : DatabaseAppCompatActivity<ActivityCreateBinding>(
 		val options = nonDefaultVariations
 			.map { it.name } + resources.getString(R.string.form_create_variation)
 
-		val dialog = TextSelectDialogFragment(options) { idx, name ->
+		val dialog = TextSelectDialogFragment(options) { idx, _ ->
 			if (idx != DIALOG_CLOSED) {
 				if (idx == options.size - 1) {
 					val intent = Intent(this, CreateVariationActivity::class.java)

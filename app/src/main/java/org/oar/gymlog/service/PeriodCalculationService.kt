@@ -4,7 +4,6 @@ import org.oar.gymlog.model.WeightPeriod
 import org.oar.gymlog.model.WeightPeriodModification
 import org.oar.gymlog.service.statCalculations.DayInfo
 import org.oar.gymlog.service.statCalculations.WeightCalculationResult
-import org.oar.gymlog.util.Constants
 import org.oar.gymlog.util.Constants.ONE_THOUSAND
 import java.math.BigDecimal
 import java.math.RoundingMode

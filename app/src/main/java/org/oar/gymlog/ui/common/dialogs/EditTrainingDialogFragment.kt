@@ -38,12 +38,16 @@ class EditTrainingDialogFragment (
                     .map(Gym::name)
                     .toMutableList()
 
-                val dialog = TextSelectDialogFragment(labels, gymValue.id - 1) { idx, _ ->
-                    if (idx != MenuDialogFragment.DIALOG_CLOSED) {
-                        gymValue = Data.getGym(idx + 1)
-                        binding.gym.text = gymValue.name
+                val dialog = TextChoiceDialogFragment(
+                    texts = labels,
+                    selectedOption = gymValue.id - 1,
+                    callback = { idx, _ ->
+                        if (idx != MenuDialogFragment.DIALOG_CLOSED) {
+                            gymValue = Data.getGym(idx + 1)
+                            binding.gym.text = gymValue.name
+                        }
                     }
-                }
+                )
                 dialog.show(requireActivity().supportFragmentManager, null)
             }
         }

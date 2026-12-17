@@ -19,7 +19,6 @@ import org.oar.gymlog.service.statCalculations.WeightCalculationResult
 import org.oar.gymlog.ui.common.DatabaseAppCompatActivity
 import org.oar.gymlog.ui.common.components.listView.MultipleListView.Companion.cast
 import org.oar.gymlog.ui.common.dialogs.EditTextDialogFragment
-import org.oar.gymlog.ui.common.dialogs.TextDialogFragment
 import org.oar.gymlog.ui.main.preferences.PreferencesDefinition
 import org.oar.gymlog.ui.main.stats.WeightListHandler
 import org.oar.gymlog.ui.main.stats.rows.IWeightRow

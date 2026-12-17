@@ -2,7 +2,6 @@ package org.oar.gymlog.service.dropbox
 
 import android.content.Context
 import android.media.MediaScannerConnection
-import android.net.Uri
 import android.os.Environment
 import com.dropbox.core.DbxException
 import com.dropbox.core.DbxRequestConfig

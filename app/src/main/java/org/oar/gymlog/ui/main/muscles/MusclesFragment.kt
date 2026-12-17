@@ -21,7 +21,7 @@ import org.oar.gymlog.ui.common.components.listView.CommonListView
 import org.oar.gymlog.ui.common.components.listView.SimpleListHandler
 import org.oar.gymlog.ui.common.dialogs.EditTextDialogFragment
 import org.oar.gymlog.ui.common.dialogs.MenuDialogFragment.Companion.DIALOG_CLOSED
-import org.oar.gymlog.ui.common.dialogs.TextSelectDialogFragment
+import org.oar.gymlog.ui.common.dialogs.TextChoiceDialogFragment
 import org.oar.gymlog.ui.create.CreateExerciseActivity
 import org.oar.gymlog.ui.exercises.ExercisesActivity
 import org.oar.gymlog.ui.exercises.SearchActivity
@@ -86,28 +86,31 @@ class MusclesFragment : ResultLauncherFragment() {
                             .apply { add("Add new gym") }
 
                         val currentGymId = Data.gym?.id ?: 0
-                        val dialog = TextSelectDialogFragment(labels, currentGymId - 1) { idx, _ ->
+                        val dialog = TextChoiceDialogFragment(texts = labels, selectedOption = currentGymId - 1) { idx, _ ->
                             if (idx != DIALOG_CLOSED) {
                                 if (idx == Data.gyms.size) {
-                                    val dialog = EditTextDialogFragment(R.string.dialog_write_new_gym, confirm = {
-                                        context.dbThread { db ->
-                                            val gym = GymEntity(name = it)
-                                                .apply {
-                                                    gymId = db.gymDao().insert(this).toInt()
+                                    val dialog = EditTextDialogFragment(
+                                        R.string.dialog_write_new_gym,
+                                        confirm = {
+                                            context.dbThread { db ->
+                                                val gym = GymEntity(name = it)
+                                                    .apply {
+                                                        gymId = db.gymDao().insert(this).toInt()
+                                                    }
+                                                    .let(::Gym)
+
+                                                Data.gyms.add(gym)
+                                                Data.gym = gym
+                                                context.save(CURRENT_GYM, gym.id)
+
+                                                requireActivity().apply {
+                                                    val intent =
+                                                        Intent(this, LoadActivity::class.java)
+                                                    startActivity(intent)
+                                                    finish()
                                                 }
-                                                .let(::Gym)
-
-                                            Data.gyms.add(gym)
-                                            Data.gym = gym
-                                            context.save(CURRENT_GYM, gym.id)
-
-                                            requireActivity().apply {
-                                                val intent = Intent(this, LoadActivity::class.java)
-                                                startActivity(intent)
-                                                finish()
                                             }
-                                        }
-                                    })
+                                        })
                                     dialog.show(requireActivity().supportFragmentManager, null)
 
                                 } else {

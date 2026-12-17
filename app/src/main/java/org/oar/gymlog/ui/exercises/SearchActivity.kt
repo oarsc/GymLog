@@ -14,6 +14,8 @@ import org.oar.gymlog.model.Variation
 import org.oar.gymlog.ui.common.DatabaseAppCompatActivity
 import org.oar.gymlog.ui.common.components.listView.SimpleListView.Companion.cast
 import org.oar.gymlog.ui.common.dialogs.MenuDialogFragment
+import org.oar.gymlog.ui.common.dialogs.TextChoiceDialogFragment
+import org.oar.gymlog.ui.common.dialogs.TextChoiceDialogFragment.Companion.DIALOG_CLOSED
 import org.oar.gymlog.ui.common.dialogs.TextDialogFragment
 import org.oar.gymlog.ui.create.CreateExerciseActivity
 import org.oar.gymlog.ui.top.TopActivity
@@ -28,6 +30,8 @@ import java.util.Locale
 class SearchActivity : DatabaseAppCompatActivity<ActivitySearchBinding>(ActivitySearchBinding::inflate) {
     private var muscle: Muscle? = null
     private lateinit var exercises: MutableList<Exercise>
+    private lateinit var handler: ExercisesListHandler
+    private var textFilter: String = ""
 
     override fun onDelayedCreate(savedInstanceState: Bundle?) {
         binding.toolbar.apply {
@@ -45,11 +49,22 @@ class SearchActivity : DatabaseAppCompatActivity<ActivitySearchBinding>(Activity
             ?: Data.exercises.toMutableList()
 
         val exercisesList = binding.exercisesList.cast<Exercise, ListitemExercisesRowBinding>()
-        val handler = ExercisesListHandler(this, exercisesList, muscle)
+        handler = ExercisesListHandler(this, exercisesList, muscle)
         exercisesList.init(exercises, handler)
         exercisesList.sort(Comparator.comparing { it.name.lowercase(Locale.getDefault()) })
         handler.onExerciseClicked(this::itemClicked)
         handler.onVariationClicked(this::itemClicked)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.filterButton -> {
+                showFilterDialog()
+                true
+            }
+            R.id.searchButton -> super.onOptionsItemSelected(item)
+            else -> false
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -71,22 +86,52 @@ class SearchActivity : DatabaseAppCompatActivity<ActivitySearchBinding>(Activity
                 return true
             }
             override fun onQueryTextChange(newText: String?): Boolean {
-                val textParts = newText?.lowercase(Locale.getDefault())?.split(' ')
-                    ?: return true
-
-                binding.exercisesList.scrollToPosition(0)
-
-                val exes = exercises.filter {
-                    val exerciseName = it.name.lowercase(Locale.getDefault())
-                    textParts.all { part -> exerciseName.contains(part) }
-                }
-
-                binding.exercisesList.setListData(exes)
-                binding.exercisesList.notifyDataSetChanged()
+                textFilter = newText.orEmpty()
+                applyFilter()
                 return true
             }
         })
         return true
+    }
+
+    private fun showFilterDialog() {
+        val muscles = Data.muscles
+        val labels = mutableListOf(getString(R.string.text_all_muscles))
+        labels.addAll(muscles.map { getString(it.text) })
+
+        val selected = muscle?.let { muscles.indexOf(it) + 1 } ?: 0
+
+        TextChoiceDialogFragment(
+            title = R.string.title_filter,
+            texts = labels,
+            selectedOption = selected,
+            callback = { idx, _ ->
+                if (idx != DIALOG_CLOSED) {
+                    muscle = if (idx == 0) null else muscles[idx - 1]
+                    handler.muscle = muscle
+                    applyFilter()
+                }
+            }
+        ).show(supportFragmentManager, null)
+    }
+
+    private fun applyFilter() {
+        val textParts = textFilter
+            .lowercase(Locale.getDefault())
+            .split(' ')
+            .filter { it.isNotBlank() }
+
+        exercises = Data.exercises
+            .filter { exercise -> muscle?.let { exercise.primaryMuscles.contains(it) } ?: true }
+            .toMutableList()
+
+        val filtered = exercises.filter { exercise ->
+            val exerciseName = exercise.name.lowercase(Locale.getDefault())
+            textParts.all { part -> exerciseName.contains(part) }
+        }
+
+        binding.exercisesList.scrollToPosition(0)
+        binding.exercisesList.setListData(filtered)
     }
 
     private fun itemClicked(exercise: Exercise, long: Boolean) {

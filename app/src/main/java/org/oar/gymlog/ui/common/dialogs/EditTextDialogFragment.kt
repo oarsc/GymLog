@@ -4,7 +4,6 @@ import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Bundle
 import android.text.InputType.TYPE_CLASS_TEXT
-import android.view.View
 import android.view.WindowManager
 import androidx.annotation.StringRes
 import org.oar.gymlog.R

@@ -28,7 +28,7 @@ import java.util.function.Consumer
 class ExercisesListHandler(
     val context: Context,
     private val simpleListView: SimpleListView<Exercise, ListitemExercisesRowBinding>,
-    private val muscle: Muscle? = null
+    var muscle: Muscle? = null
 ): SimpleListHandler<Exercise, ListitemExercisesRowBinding> {
     private var onExerciseClickListener: BiConsumer<Exercise, Boolean>? = null
 

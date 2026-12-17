@@ -11,7 +11,6 @@ import java.util.function.BiConsumer
 
 class TextSelectDialogFragment(
     private val texts: List<String>,
-    private val selectedOption: Int = -1,
     private val callback: BiConsumer<Int, String>,
 ) : DialogFragment() {
 
@@ -24,7 +23,6 @@ class TextSelectDialogFragment(
             layoutManager = LinearLayoutManager(context)
             adapter = TextSelectRecyclerViewAdapter(
                 texts = texts,
-                selectedOption = selectedOption,
                 onClick = ::onMenuElementClicked
             )
         }

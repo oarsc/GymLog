@@ -25,7 +25,6 @@ import org.oar.gymlog.ui.main.preferences.PreferencesDefinition
 import org.oar.gymlog.ui.main.stats.rows.IWeightRow
 import org.oar.gymlog.ui.main.stats.rows.WeightRow
 import org.oar.gymlog.ui.main.stats.rows.WeightSeparatorRow
-import org.oar.gymlog.ui.weight.create.CreateWeightPeriodActivity
 import org.oar.gymlog.ui.weight.details.WeightDetailsActivity
 import org.oar.gymlog.ui.weight.list.WeightPeriodsActivity
 import org.oar.gymlog.util.Constants.IntentReference

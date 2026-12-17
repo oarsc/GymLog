@@ -10,4 +10,10 @@
         android:title="@string/title_search"
         app:showAsAction="always|collapseActionView"/>
 
+    <item
+        android:id="@+id/filterButton"
+        android:icon="@drawable/ic_filter_24dp"
+        android:title="@string/title_filter"
+        app:showAsAction="always|collapseActionView"/>
+
 </menu>
