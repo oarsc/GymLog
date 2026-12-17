@@ -2,7 +2,6 @@
     <string name="app_name">GymLog</string>
 
     <string name="title_create_exercise">Create exercise</string>
-    <string name="title_create_workout">Create workout</string>
     <string name="title_create_variation">Create variation</string>
     <string name="title_create_weight_period">Create weight period</string>
     <string name="title_exercises">Exercises</string>
@@ -117,18 +116,27 @@
 
     <string name="dialog_confirm_training_title">Confirm ending training</string>
     <string name="dialog_confirm_training_text">Are you sure you finished your current training?</string>
+    <string name="dialog_add_set">Add set</string>
     <string name="dialog_edit_log">Edit log</string>
+    <string name="dialog_edit_set">Edit set</string>
     <string name="dialog_edit_exercise">Edit exercise</string>
     <string name="dialog_write_new_gym">Write the name of the new Gym</string>
     <string name="dialog_remove_log">Remove log</string>
     <string name="dialog_remove_exercise">Remove exercise</string>
     <string name="dialog_remove_workout">Remove workout</string>
     <string name="dialog_rename_workout">Rename workout</string>
+    <string name="dialog_move_to_top">Move to top</string>
+    <string name="dialog_move_up">Move up</string>
+    <string name="dialog_move_down">Move down</string>
+    <string name="dialog_move_to_bottom">Move to bottom</string>
     <string name="dialog_remove_weight_period">Remove weight period</string>
     <string name="dialog_remove_weight_period_modification">Remove modification</string>
     <string name="dialog_confirm_remove_exercise_title">Removing exercise</string>
     <string name="dialog_confirm_remove_exercise_text">This process wil remove this exercise.
     All its history will be removed as well. Do you want to proceed?</string>
+    <string name="dialog_confirm_remove_workout_exercise_title">Removing exercise</string>
+    <string name="dialog_confirm_remove_workout_exercise_text">This process will remove this exercise from the workout.
+    All its sets will be removed as well. Do you want to proceed?</string>
     <string name="dialog_confirm_remove_workout_title">Removing workout</string>
     <string name="dialog_confirm_remove_workout_text">This process will remove this workout.
     Do you want to proceed?</string>
@@ -179,6 +187,7 @@
     <string name="button_confirm">OK</string>
     <string name="button_cancel">Cancel</string>
     <string name="button_clone">Clone</string>
+    <string name="button_delete">Delete</string>
 
     <string name="form_bar_value">Requires setting a bar</string>
     <string name="form_create_variation">Create variation</string>

@@ -181,6 +181,9 @@ abstract class CommonListView<T: Any, B: ViewBinding>(
     private fun notifyItemRangeInserted(positionStart: Int, itemCount: Int) =
         adapter?.notifyItemRangeInserted(positionStart, itemCount)
 
+    fun notifyItemMoved(origin: Int, destination: Int) =
+        adapter?.notifyItemMoved(origin, destination)
+
     fun notifyAllSizeChanged() =
         adapter?.notifyItemRangeChanged(0, data.size)
 

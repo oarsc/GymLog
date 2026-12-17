@@ -22,12 +22,14 @@ class WorkoutDetailsListHandler(
             = ListitemWorkoutDetailsRowBinding::inflate
 
     private var onExerciseClickListener: ((WorkoutExercise, Boolean) -> Unit)? = null
+    private var onSetClickListener: ((WorkoutSet) -> Unit)? = null
 
     fun onExerciseClicked(listener: (WorkoutExercise, Boolean) -> Unit) {
         onExerciseClickListener = listener
     }
+
     fun onSetClicked(listener: (WorkoutSet) -> Unit) {
-        //WorkoutDetailsSetListHandler.onSetClicked(listener)
+        onSetClickListener = listener
     }
 
     override fun buildListView(
@@ -54,6 +56,7 @@ class WorkoutDetailsListHandler(
         val variationList = binding.setsList.cast<IWorkoutSetRow>()
 
         val handler = WorkoutDetailsSetListHandler(item)
+        onSetClickListener?.also(handler::onSetClicked)
         val items = buildList {
             add(WorkoutSetHeaderRow())
             item.sets.forEach { add(WorkoutSetRow(it)) }

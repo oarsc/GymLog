@@ -12,11 +12,14 @@ interface WorkoutSetDao {
     fun getAll(): List<WorkoutSetEntity>
 
     @Update
-    fun update(vararg variations: WorkoutSetEntity)
+    fun update(vararg workoutSets: WorkoutSetEntity): Int
 
     @Insert
-    fun insert(variation: WorkoutSetEntity): Long
+    fun insert(workoutSet: WorkoutSetEntity): Long
 
     @Insert
     fun insertAll(workoutSets: List<WorkoutSetEntity>): LongArray
+
+    @Query("DELETE FROM workout_set WHERE workoutSetId = :id")
+    fun delete(id: Int): Int
 }

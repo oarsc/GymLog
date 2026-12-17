@@ -171,7 +171,7 @@ class TrainingActivity : DatabaseAppCompatActivity<ActivityTrainingBinding>(Acti
 
     private fun showCreateWorkoutDialog() {
         EditTextDialogFragment(
-            title = R.string.title_create_workout,
+            title = R.string.text_create_workout,
             confirm = { result ->
                 val name = result.trim()
                 when {
@@ -198,11 +198,12 @@ class TrainingActivity : DatabaseAppCompatActivity<ActivityTrainingBinding>(Acti
                     workoutExercise.id = generatedId.toInt()
                 }
 
-            db.workoutSetDao().insertAll(
-                workout.exercises.flatMap {
-                    it.sets.map(WorkoutSet::toEntity)
+            val sets = workout.exercises.flatMap { it.sets }
+            db.workoutSetDao().insertAll(sets.map(WorkoutSet::toEntity))
+                .zip(sets)
+                .forEach { (generatedId, set) ->
+                    set.id = generatedId.toInt()
                 }
-            )
 
             Data.workouts.add(workout)
             runOnUiThread { toast(R.string.text_workout_created) }
@@ -210,6 +211,7 @@ class TrainingActivity : DatabaseAppCompatActivity<ActivityTrainingBinding>(Acti
     }
 
     private fun buildWorkoutExercises(workout: Workout): List<WorkoutExercise> = buildList {
+        var order = 0
         rowsData.forEach { trainingRow ->
             val superSet = trainingRow.superSet ?: 0
 
@@ -218,6 +220,7 @@ class TrainingActivity : DatabaseAppCompatActivity<ActivityTrainingBinding>(Acti
 
                 val exercise = WorkoutExercise(
                     superSet = superSet,
+                    order = order++,
                     workout = workout,
                     variation = variation
                 )

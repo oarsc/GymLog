@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="@dimen/dialog_margin">
+
+    <TextView
+        android:id="@+id/labelNotes"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toBottomOf="@id/editNotes"
+        app:layout_constraintLeft_toLeftOf="parent"
+        app:layout_constraintTop_toTopOf="@id/editNotes"
+        android:text="@string/text_notes" />
+
+    <EditText
+        android:id="@+id/editNotes"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="@dimen/text_margin"
+        android:layout_marginEnd="6dp"
+        android:focusable="false"
+        android:inputType="text"
+        app:layout_constraintLeft_toRightOf="@id/labelNotes"
+        app:layout_constraintRight_toLeftOf="@id/clearButton"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/clearButton"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="10dp"
+        android:src="@drawable/ic_cross_24dp"
+        android:background="?android:attr/selectableItemBackground"
+        app:layout_constraintBottom_toBottomOf="@id/editNotes"
+        app:layout_constraintRight_toRightOf="parent"
+        app:layout_constraintTop_toTopOf="@id/editNotes" />
+
+    <TextView
+        android:id="@+id/labelReps"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toBottomOf="@id/repsModifier"
+        app:layout_constraintLeft_toLeftOf="parent"
+        app:layout_constraintTop_toTopOf="@id/repsModifier"
+        android:text="@string/text_reps" />
+
+    <EditText
+        android:id="@+id/editReps"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:ems="5"
+        android:inputType="number"
+        android:paddingEnd="30dp"
+        android:textAlignment="viewEnd"
+        app:layout_constraintBottom_toBottomOf="@id/repsModifier"
+        app:layout_constraintLeft_toLeftOf="@id/editNotes"
+        tools:ignore="RtlSymmetry" />
+
+    <org.oar.gymlog.ui.common.components.NumberModifierView
+        android:id="@+id/repsModifier"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        app:layout_constraintRight_toRightOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/editNotes"
+        app:target="@id/editReps" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/editWarmUp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:paddingVertical="@dimen/text_margin"
+        android:text="@string/text_warm_up"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintRight_toRightOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/repsModifier"
+        tools:ignore="UseSwitchCompatOrMaterialXml" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

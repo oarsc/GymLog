@@ -11,6 +11,8 @@ import org.oar.gymlog.model.WorkoutSet
 import org.oar.gymlog.ui.common.DatabaseAppCompatActivity
 import org.oar.gymlog.ui.common.components.listView.SimpleListView.Companion.cast
 import org.oar.gymlog.ui.common.dialogs.EditTextDialogFragment
+import org.oar.gymlog.ui.common.dialogs.EditWorkoutSetDialogFragment
+import org.oar.gymlog.ui.common.dialogs.MenuDialogFragment
 import org.oar.gymlog.ui.common.dialogs.TextDialogFragment
 import org.oar.gymlog.util.Data
 import org.oar.gymlog.util.extensions.ComponentsExts.mustRefreshParent
@@ -42,14 +44,136 @@ class WorkoutDetailsActivity : DatabaseAppCompatActivity<ActivityWorkoutDetailsB
 
     private fun itemClicked(workoutExercise: WorkoutExercise, long: Boolean) {
         if (long) {
-
+            showExerciseMenu(workoutExercise)
         } else {
             goToVariation(workoutExercise.variation)
         }
     }
 
-    private fun itemClicked(set: WorkoutSet) {
+    private fun showExerciseMenu(workoutExercise: WorkoutExercise) {
+        val index = workout.exercises.indexOfFirst { it === workoutExercise }
+        if (index < 0) return
 
+        val lastIndex = workout.exercises.lastIndex
+        val removedActions = buildList {
+            if (index <= 1) add(R.id.moveToTop)
+            if (index == 0) add(R.id.moveUp)
+            if (index == lastIndex) add(R.id.moveDown)
+            if (index >= lastIndex - 1) add(R.id.moveToBottom)
+        }
+
+        MenuDialogFragment(R.menu.workout_exercise_menu, removedActions) { action ->
+            when (action) {
+                R.id.addSet -> addSet(workoutExercise)
+                R.id.removeExercise -> showRemoveExerciseDialog(workoutExercise)
+                R.id.moveToTop -> moveExercise(workoutExercise, 0)
+                R.id.moveUp -> moveExercise(workoutExercise, index - 1)
+                R.id.moveDown -> moveExercise(workoutExercise, index + 1)
+                R.id.moveToBottom -> moveExercise(workoutExercise, lastIndex)
+            }
+        }.show(supportFragmentManager, null)
+    }
+
+    private fun addSet(workoutExercise: WorkoutExercise) {
+        dbThread { db ->
+            val order = (workoutExercise.sets.maxOfOrNull { it.order } ?: -1) + 1
+            val set = WorkoutSet(order = order, workoutExercise = workoutExercise)
+            val id = db.workoutSetDao().insert(set.toEntity()).toInt()
+            if (id > 0) {
+                set.id = id
+                runOnUiThread {
+                    workoutExercise.sets = workoutExercise.sets + set
+                    binding.workoutDetailsList.notifyDataSetChanged()
+                    itemClicked(set)
+                }
+            }
+        }
+    }
+
+    private fun showRemoveExerciseDialog(workoutExercise: WorkoutExercise) {
+        TextDialogFragment(
+            title = R.string.dialog_confirm_remove_workout_exercise_title,
+            textId = R.string.dialog_confirm_remove_workout_exercise_text,
+            callback = { confirmed ->
+                if (confirmed) removeExercise(workoutExercise)
+            }
+        ).show(supportFragmentManager, null)
+    }
+
+    private fun removeExercise(workoutExercise: WorkoutExercise) {
+        dbThread { db ->
+            if (db.workoutExerciseDao().delete(workoutExercise.toEntity()) == 1) {
+                runOnUiThread {
+                    workout.exercises = workout.exercises.filterNot { it === workoutExercise }
+                    refreshExerciseList()
+                }
+            }
+        }
+    }
+
+    private fun moveExercise(workoutExercise: WorkoutExercise, targetIndex: Int) {
+        val exercises = workout.exercises.toMutableList()
+        val currentIndex = exercises.indexOfFirst { it === workoutExercise }
+        if (currentIndex < 0 || targetIndex !in exercises.indices || currentIndex == targetIndex) return
+
+        exercises.add(targetIndex, exercises.removeAt(currentIndex))
+        workout.exercises = exercises
+        binding.workoutDetailsList.setListData(workout.exercises)
+        binding.workoutDetailsList.notifyItemMoved(currentIndex, targetIndex)
+
+        val orderUpdatedExercises = exercises
+            .mapIndexedNotNull { index, exercise ->
+                exercise
+                    .takeUnless { it.order == index}
+                    ?.also { it.order = index }
+            }
+            .ifEmpty { return }
+
+        dbThread { db ->
+            val workoutExerciseDao = db.workoutExerciseDao()
+            orderUpdatedExercises.forEach { workoutExerciseDao.updateOrder(it.id, it.order) }
+        }
+    }
+
+    private fun refreshExerciseList() {
+        binding.workoutDetailsList.setListData(workout.exercises)
+        binding.workoutDetailsList.notifyDataSetChanged()
+    }
+
+    private fun itemClicked(set: WorkoutSet) {
+        EditWorkoutSetDialogFragment(
+            title = R.string.dialog_edit_set,
+            initialValue = set,
+            confirm = { updated ->
+                dbThread { db ->
+                    val updatedRows = db.workoutSetDao().update(
+                        updated.toEntity()
+                    )
+                    if (updatedRows == 1) {
+                        runOnUiThread {
+                            val sets = set.workoutExercise.sets
+                            val index = sets.indexOfFirst { it === set }
+                            if (index >= 0) {
+                                set.workoutExercise.sets = sets.toMutableList()
+                                    .also { it[index] = updated }
+                            }
+                            binding.workoutDetailsList.notifyAllSizeChanged()
+                        }
+                    }
+                }
+            },
+            delete = { removed ->
+                dbThread { db ->
+                    if (db.workoutSetDao().delete(removed.id) == 1) {
+                        runOnUiThread {
+                            removed.workoutExercise.sets =
+                                removed.workoutExercise.sets.filterNot { it === removed }
+                            binding.workoutDetailsList.notifyDataSetChanged()
+                        }
+                    }
+                }
+            }
+        ).show(supportFragmentManager, null)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

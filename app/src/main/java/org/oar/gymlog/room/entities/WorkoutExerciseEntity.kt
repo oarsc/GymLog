@@ -1,5 +1,6 @@
 package org.oar.gymlog.room.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -34,6 +35,8 @@ class WorkoutExerciseEntity {
     var workoutId = 0
     var variationId = 0
     var superSet = 0
+    @ColumnInfo(name = "exercise_order")
+    var order = 0
 
     class WithWorkoutSets {
         @Embedded

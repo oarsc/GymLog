@@ -246,6 +246,7 @@ object Init {
                 val workout = Workout(we)
 
                 workout.exercises = workoutExercisesMap[workout.id]
+                    ?.sortedBy { it.order }
                     ?.map { wee ->
                         WorkoutExercise(wee, workout, Data.getVariation(wee.variationId)).apply {
                             sets = workoutSetsMap[id]?.map { wse -> WorkoutSet(wse, this) }.orEmpty()
