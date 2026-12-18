@@ -18,12 +18,13 @@ class PeriodCalculationService(val weightPeriod: WeightPeriod) {
 
     fun execute(): WeightCalculationResult {
         val days = mutableMapOf<LocalDate, DayValue>()
+        val modifications = weightPeriod.modifications.sortedBy { it.initialDate }
         var pureBulkDays = weightPeriod.calculateBulkDays()
         var switchDate = weightPeriod.initialDate.plusDays(pureBulkDays.toLong())
         var bulkDaysCount = 0
 
         bulkDaysCount += days.fillPlannedDays(switchDate)
-        weightPeriod.modifications.forEachIndexed { index, it ->
+        modifications.forEachIndexed { index, it ->
             bulkDaysCount += days.fillModificationDays(it)
 
             val alreadyPassedDays = ChronoUnit.DAYS.between(weightPeriod.initialDate, it.endDate).toInt()
@@ -37,7 +38,7 @@ class PeriodCalculationService(val weightPeriod: WeightPeriod) {
 
             bulkDaysCount += days.fillGapsBetween(
                 switchDate = switchDate,
-                fillUntil = weightPeriod.modifications.getOrNull(index + 1)?.initialDate ?: weightPeriod.endDate
+                fillUntil = modifications.getOrNull(index + 1)?.initialDate ?: weightPeriod.endDate
             )
         }
 

@@ -38,9 +38,11 @@ class WeightDetailsActivity : DatabaseAppCompatActivity<ActivityWeightPeriodDeta
     override fun onLoad(savedInstanceState: Bundle?, db: AppDatabase): Int {
         val entities = intent.extras!!.getInt("weightId").let(db.weightDao()::getPeriodWithModifications)
         weightPeriod = WeightPeriod(entities.weightPeriod!!).apply {
-            entities.modifications.forEach {
-                modifications.add(WeightPeriodModification(it, this))
-            }
+            entities.modifications
+                .sortedBy { it.start }
+                .forEach {
+                    modifications.add(WeightPeriodModification(it, this))
+                }
         }
         weightCalculationResult = PeriodCalculationService(weightPeriod).execute()
         return CONTINUE
@@ -167,6 +169,7 @@ class WeightDetailsActivity : DatabaseAppCompatActivity<ActivityWeightPeriodDeta
                             entities.modifications.forEach {
                                 modifications.add(WeightPeriodModification(it, this))
                             }
+                            modifications.sortBy { it.initialDate }
                         }
                         weightCalculationResult = PeriodCalculationService(weightPeriod).execute()
                         runOnUiThread {
