@@ -32,8 +32,13 @@ class SearchActivity : DatabaseAppCompatActivity<ActivitySearchBinding>(Activity
     private lateinit var exercises: MutableList<Exercise>
     private lateinit var handler: ExercisesListHandler
     private var textFilter: String = ""
+    private var selectionMode = SelectionMode.RETURN_VARIATION
 
     override fun onDelayedCreate(savedInstanceState: Bundle?) {
+        selectionMode = intent.getStringExtra("onSelect")
+            ?.let { name -> SelectionMode.entries.firstOrNull { it.name == name } }
+            ?: SelectionMode.RETURN_VARIATION
+
         binding.toolbar.apply {
             setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
             setOnMenuItemClickListener(::onOptionsItemSelected)
@@ -51,7 +56,7 @@ class SearchActivity : DatabaseAppCompatActivity<ActivitySearchBinding>(Activity
         val exercisesList = binding.exercisesList.cast<Exercise, ListitemExercisesRowBinding>()
         handler = ExercisesListHandler(this, exercisesList, muscle)
         exercisesList.init(exercises, handler)
-        exercisesList.sort(Comparator.comparing { it.name.lowercase(Locale.getDefault()) })
+        handler.init()
         handler.onExerciseClicked(this::itemClicked)
         handler.onVariationClicked(this::itemClicked)
     }
@@ -141,12 +146,24 @@ class SearchActivity : DatabaseAppCompatActivity<ActivitySearchBinding>(Activity
             }.apply { show(supportFragmentManager, null) }
         } else {
             val variation = exercise.variations.first { it.default }
-            goToVariation(variation, muscle)
+            selectVariation(variation)
         }
     }
 
     private fun itemClicked(variation: Variation) {
-        goToVariation(variation, muscle)
+        selectVariation(variation)
+    }
+
+    private fun selectVariation(variation: Variation) {
+        when (selectionMode) {
+            SelectionMode.OPEN_REGISTRY -> goToVariation(variation, muscle)
+            SelectionMode.RETURN_VARIATION -> {
+                setResult(RESULT_OK, Intent().apply {
+                    putExtra("variationId", variation.id)
+                })
+                finish()
+            }
+        }
     }
 
     private fun exerciseMenuActionSelected(exercise: Exercise, action: Int) {
@@ -185,5 +202,10 @@ class SearchActivity : DatabaseAppCompatActivity<ActivitySearchBinding>(Activity
                 dialog.show(supportFragmentManager, null)
             }
         }
+    }
+
+    enum class SelectionMode {
+        RETURN_VARIATION,
+        OPEN_REGISTRY
     }
 }

@@ -16,6 +16,7 @@ import org.oar.gymlog.ui.common.components.listView.SimpleListView.Companion.cas
 import org.oar.gymlog.ui.common.dialogs.MenuDialogFragment
 import org.oar.gymlog.ui.common.dialogs.TextDialogFragment
 import org.oar.gymlog.ui.create.CreateExerciseActivity
+import org.oar.gymlog.ui.exercises.SearchActivity.SelectionMode
 import org.oar.gymlog.ui.main.preferences.PreferencesDefinition
 import org.oar.gymlog.ui.registry.RegistryActivity
 import org.oar.gymlog.ui.top.TopActivity
@@ -79,6 +80,7 @@ class ExercisesActivity : DatabaseAppCompatActivity<ActivityExercisesBinding>(Ac
             R.id.searchButton -> {
                 val intent = Intent(this, SearchActivity::class.java)
                 intent.putExtra("muscleId", muscle.id)
+                intent.putExtra("onSelect", SelectionMode.OPEN_REGISTRY.name)
                 startActivityForResult(intent, IntentReference.SEARCH_LIST)
             }
             R.id.create_button -> {

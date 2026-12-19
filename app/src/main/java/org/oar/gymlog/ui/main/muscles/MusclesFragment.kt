@@ -25,6 +25,7 @@ import org.oar.gymlog.ui.common.dialogs.TextChoiceDialogFragment
 import org.oar.gymlog.ui.create.CreateExerciseActivity
 import org.oar.gymlog.ui.exercises.ExercisesActivity
 import org.oar.gymlog.ui.exercises.SearchActivity
+import org.oar.gymlog.ui.exercises.SearchActivity.SelectionMode
 import org.oar.gymlog.ui.main.preferences.PreferencesDefinition.CURRENT_GYM
 import org.oar.gymlog.util.Constants.IntentReference
 import org.oar.gymlog.util.Data
@@ -62,6 +63,7 @@ class MusclesFragment : ResultLauncherFragment() {
                     }
                     R.id.searchButton -> {
                         val intent = Intent(context, SearchActivity::class.java)
+                        intent.putExtra("onSelect", SelectionMode.OPEN_REGISTRY.name)
                         startActivity(intent, IntentReference.SEARCH_LIST)
                     }
                     R.id.latestButton -> {
