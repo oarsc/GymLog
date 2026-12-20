@@ -17,6 +17,7 @@ import org.oar.gymlog.ui.common.ResultLauncherFragment
 import org.oar.gymlog.ui.common.components.HistoryCalendarView.PieDataInfo
 import org.oar.gymlog.ui.training.TrainingActivity
 import org.oar.gymlog.util.Constants
+import org.oar.gymlog.util.Constants.IntentReference
 import org.oar.gymlog.util.Data
 import org.oar.gymlog.util.DateUtils.timeInMillis
 import org.oar.gymlog.util.extensions.ComponentsExts.runOnUiThread
@@ -71,7 +72,7 @@ class HistoryFragment : ResultLauncherFragment() {
             listHandler.setOnClickListener { training ->
                 val intent = Intent(context, TrainingActivity::class.java)
                 intent.putExtra("trainingId", training.id)
-                startActivityForResult(intent, Constants.IntentReference.TRAINING)
+                startActivityForResult(intent, IntentReference.TRAINING)
             }
 
             // CALENDAR VIEW
@@ -190,15 +191,16 @@ class HistoryFragment : ResultLauncherFragment() {
 		}
 	}
 
-	override fun onActivityResult(intentReference: Constants.IntentReference, data: Intent) {
-		when {
-			intentReference === Constants.IntentReference.TRAINING -> {
+	override fun onActivityResult(intentReference: IntentReference, data: Intent) {
+		when(intentReference) {
+			IntentReference.TRAINING -> {
 				if (data.getBooleanExtra("refresh", false)) {
 					val day = binding.calendarView.selectedDay
 					val muscles = binding.calendarView.getDayMuscles(day)
 					onDaySelected(day, muscles)
 				}
 			}
+			else -> Unit
 		}
 	}
 

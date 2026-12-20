@@ -7,6 +7,11 @@
         android:title="@string/dialog_add_set" />
 
     <item
+        android:id="@+id/changeExercise"
+        android:icon="@drawable/ic_edit_24dp"
+        android:title="@string/dialog_change_exercise" />
+
+    <item
         android:id="@+id/removeExercise"
         android:icon="@drawable/ic_remove_24dp"
         android:title="@string/dialog_remove_exercise" />

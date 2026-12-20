@@ -1,5 +1,6 @@
 package org.oar.gymlog.ui.workout.details
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.MenuItem
 import org.oar.gymlog.R
@@ -14,6 +15,9 @@ import org.oar.gymlog.ui.common.dialogs.EditTextDialogFragment
 import org.oar.gymlog.ui.common.dialogs.EditWorkoutSetDialogFragment
 import org.oar.gymlog.ui.common.dialogs.MenuDialogFragment
 import org.oar.gymlog.ui.common.dialogs.TextDialogFragment
+import org.oar.gymlog.ui.exercises.SearchActivity
+import org.oar.gymlog.ui.exercises.SearchActivity.SelectionMode
+import org.oar.gymlog.util.Constants.IntentReference
 import org.oar.gymlog.util.Data
 import org.oar.gymlog.util.extensions.ComponentsExts.mustRefreshParent
 import org.oar.gymlog.util.extensions.DatabaseExts.dbThread
@@ -23,6 +27,7 @@ import org.oar.gymlog.util.extensions.RedirectionExts.goToVariation
 class WorkoutDetailsActivity : DatabaseAppCompatActivity<ActivityWorkoutDetailsBinding>(ActivityWorkoutDetailsBinding::inflate) {
     private lateinit var workout: Workout
     private lateinit var handler: WorkoutDetailsListHandler
+    private var changingWorkoutExercise: WorkoutExercise? = null
 
     override fun onDelayedCreate(savedInstanceState: Bundle?) {
         workout = intent.extras!!.getInt("workoutId").let(Data::getWorkout)
@@ -65,6 +70,7 @@ class WorkoutDetailsActivity : DatabaseAppCompatActivity<ActivityWorkoutDetailsB
         MenuDialogFragment(R.menu.workout_exercise_menu, removedActions) { action ->
             when (action) {
                 R.id.addSet -> addSet(workoutExercise)
+                R.id.changeExercise -> changeExercise(workoutExercise)
                 R.id.removeExercise -> showRemoveExerciseDialog(workoutExercise)
                 R.id.moveToTop -> moveExercise(workoutExercise, 0)
                 R.id.moveUp -> moveExercise(workoutExercise, index - 1)
@@ -88,6 +94,14 @@ class WorkoutDetailsActivity : DatabaseAppCompatActivity<ActivityWorkoutDetailsB
                 }
             }
         }
+    }
+
+    private fun changeExercise(workoutExercise: WorkoutExercise) {
+        changingWorkoutExercise = workoutExercise
+        val intent = Intent(this, SearchActivity::class.java).apply {
+            putExtra("onSelect", SelectionMode.RETURN_VARIATION.name)
+        }
+        startActivityForResult(intent, IntentReference.SEARCH_LIST)
     }
 
     private fun showRemoveExerciseDialog(workoutExercise: WorkoutExercise) {
@@ -232,5 +246,26 @@ class WorkoutDetailsActivity : DatabaseAppCompatActivity<ActivityWorkoutDetailsB
                 }
             }
         ).show(supportFragmentManager, null)
+    }
+
+    override fun onActivityResult(intentReference: IntentReference, data: Intent) {
+        when(intentReference) {
+            IntentReference.SEARCH_LIST -> {
+                val workoutExercise = changingWorkoutExercise ?: return
+                changingWorkoutExercise = null
+
+                val variationId = data.getIntExtra("variationId", -1)
+                val variation = variationId.takeIf { it > 0 }?.let(Data::getVariation) ?: return
+                if (workoutExercise.variation.id == variation.id) return
+
+                workoutExercise.variation = variation
+                binding.workoutDetailsList.notifyItemChanged(workout.exercises.indexOf(workoutExercise))
+
+                dbThread { db ->
+                    db.workoutExerciseDao().update(workoutExercise.toEntity())
+                }
+            }
+            else -> Unit
+        }
     }
 }

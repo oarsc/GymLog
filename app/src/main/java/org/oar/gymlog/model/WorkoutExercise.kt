@@ -9,7 +9,7 @@ data class WorkoutExercise(
 	var superSet: Int = 0,
 	var order: Int = 0,
 	val workout: Workout,
-	val variation: Variation
+	var variation: Variation
 ) : EntityMappable<WorkoutExerciseEntity> {
 	constructor(entity: WorkoutExerciseEntity, workout: Workout, variation: Variation): this(
 		id = entity.workoutExerciseId,
