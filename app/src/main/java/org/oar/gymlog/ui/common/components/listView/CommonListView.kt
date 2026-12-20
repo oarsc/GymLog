@@ -96,6 +96,21 @@ abstract class CommonListView<T: Any, B: ViewBinding>(
         notifyItemRemoved(orderPosition)
     }
 
+    fun removeRange(position: Int, count: Int) {
+        if (count <= 0 || position !in data.indices) return
+        val end = (position + count).coerceAtMost(data.size)
+        val actualCount = end - position
+
+        if (lastComparatorUsed == null) {
+            data.subList(position, end).clear()
+            order.subList(position, end).clear()
+            order.replaceAll { if (it >= end) it - actualCount else it }
+            notifyItemRangeRemoved(position, actualCount)
+        } else {
+            for (i in end - 1 downTo position) removeAt(i)
+        }
+    }
+
     fun add(element: T) {
         order.add(order.size)
         data.add(element)

@@ -34,6 +34,8 @@ import org.oar.gymlog.ui.common.dialogs.TextDialogFragment
 import org.oar.gymlog.ui.common.dialogs.TextSelectDialogFragment
 import org.oar.gymlog.ui.common.dialogs.model.WeightFormData
 import org.oar.gymlog.ui.exercises.ExercisesActivity
+import org.oar.gymlog.ui.exercises.SearchActivity
+import org.oar.gymlog.ui.exercises.SearchActivity.SelectionMode
 import org.oar.gymlog.ui.main.MainActivity
 import org.oar.gymlog.ui.main.preferences.PreferencesDefinition
 import org.oar.gymlog.ui.top.TopActivity
@@ -81,6 +83,7 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
     private var countdownThread: CountdownThread? = null
     private var reloadOnBack = false
     private var latestVariationIds = emptyList<Int>()
+    private var bitToMove: Bit? = null
 
     override fun preLoad(savedInstanceState: Bundle?) {
         // Set initial size for hidden views
@@ -100,13 +103,7 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
             exercise.defaultVariation
         }
 
-        val log = if (showAllGymsData || variation.gymRelation == GymRelation.NO_RELATION)
-                db.bitDao().getHistory(variation.id, LOG_PAGES_SIZE)
-            else
-                db.bitDao().getHistory(Data.gym?.id ?: 0, variation.id, LOG_PAGES_SIZE)
-
-        log.map { Bit(it) }
-            .also { this.log.addAll(it) }
+        this.log.addAll(loadHistory(db))
 
         Data.training?.also { training ->
             val bitDao = db.bitDao()
@@ -418,7 +415,10 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
     }
 
     override fun onActivityResult(intentReference: IntentReference, data: Intent) {
-        if (data.getBooleanExtra("refresh", false)) {
+        if (intentReference == IntentReference.SEARCH_LIST) {
+            moveBitToExercise(data)
+
+        } else if (data.getBooleanExtra("refresh", false)) {
             when (intentReference) {
                 IntentReference.TOP_RECORDS -> {
                     binding.logList.notifyAllSizeChanged()
@@ -426,14 +426,10 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
                 }
                 IntentReference.TRAINING -> {
                     dbThread { db ->
-                        val log = if (showAllGymsData || variation.gymRelation == GymRelation.NO_RELATION)
-                            db.bitDao().getHistory(variation.id, LOG_PAGES_SIZE)
-                        else
-                            db.bitDao().getHistory(Data.gym?.id ?: 0, variation.id, LOG_PAGES_SIZE)
+                        val newBits = loadHistory(db)
 
                         this.log.clear()
-                        val newBits = log.map { Bit(it) }
-                            .also { this.log.addAll(it) }
+                        this.log.addAll(newBits)
 
                         runOnUiThread {
                             logListHandler.fullyLoaded = false
@@ -446,6 +442,99 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
                 else -> {}
             }
         }
+    }
+
+    private fun moveBitToExercise(data: Intent) {
+        val bit = bitToMove ?: return
+        bitToMove = null
+
+        val variationId = data.getIntExtra("variationId", -1)
+        if (variationId <= 0 || variationId == variation.id) return
+
+        val targetVariation = Data.getVariation(variationId)
+
+        // Work on a snapshot taken on the UI thread so we don't read/mutate "log" from the database thread.
+        val logSnapshot = log.toList()
+        val index = logSnapshot.indexOfFirst { it.id == bit.id }
+        if (index < 0) return
+
+        var start = index
+        if (logSnapshot[start].instant) {
+            while (start > 0 && logSnapshot[start - 1].trainingId == bit.trainingId) {
+                start--
+                if (!logSnapshot[start].instant) break
+            }
+        }
+        var end = start
+        while (end + 1 < logSnapshot.size && logSnapshot[end + 1].trainingId == bit.trainingId && logSnapshot[end + 1].instant) {
+            end++
+        }
+
+        val movedBits = logSnapshot.subList(start, end + 1).toList()
+        val lastLoadedBit = logSnapshot[end]
+        val fullyLoaded = logListHandler.fullyLoaded
+
+        dbThread { db ->
+            val bitDao = db.bitDao()
+            movedBits.forEach {
+                val entity = it.toEntity()
+                entity.variationId = targetVariation.id
+                bitDao.update(entity)
+            }
+
+            if (end == logSnapshot.lastIndex && !fullyLoaded) {
+                val trainingBits = bitDao.getHistoryByTrainingId(bit.trainingId)
+                val lastIndex = trainingBits.indexOfFirst { it.bitId == lastLoadedBit.id }
+                if (lastIndex >= 0) {
+                    var i = lastIndex + 1
+                    while (i < trainingBits.size && trainingBits[i].instant) {
+                        val entity = trainingBits[i]
+                        entity.variationId = targetVariation.id
+                        bitDao.update(entity)
+                        i++
+                    }
+                }
+            }
+
+            runOnUiThread {
+                val movedIds = movedBits.map { it.id }.toSet()
+                val indices = log.indices.filter { log[it].id in movedIds }
+                if (indices.isNotEmpty()) {
+                    val firstIndex = indices.first()
+                    if (indices.indices.all { indices[it] == firstIndex + it }) {
+                        log.subList(firstIndex, firstIndex + indices.size).clear()
+                        binding.logList.removeRange(firstIndex, indices.size)
+                    } else {
+                        for (i in indices.asReversed()) {
+                            log.removeAt(i)
+                            binding.logList.removeAt(i)
+                        }
+                    }
+
+                    if (log.isNotEmpty()) {
+                        if (firstIndex < log.size && log[firstIndex].trainingId != bit.trainingId) {
+                            binding.logList.notifyItemChanged(firstIndex)
+                        }
+                        notifyTrainingIdChanged(bit.trainingId, firstIndex)
+                    }
+                }
+
+                if (log.isEmpty()) {
+                    toggleInstantButton(false)
+                } else if (bit.trainingId == Data.training?.id && leftButtonVisible) {
+                    updateInstantButtonStatus()
+                }
+            }
+        }
+    }
+
+    private fun loadHistory(db: AppDatabase): List<Bit> {
+        val history = if (showAllGymsData || variation.gymRelation == GymRelation.NO_RELATION)
+            db.bitDao().getHistory(variation.id, LOG_PAGES_SIZE)
+        else
+            db.bitDao().getHistory(Data.gym?.id ?: 0, variation.id, LOG_PAGES_SIZE)
+
+        return history.map { Bit(it) }
     }
 
     private fun showWeightDialog(weightEditText: EditText) {
@@ -903,6 +992,12 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
                             editDialog.show(supportFragmentManager, null)
                         }
                     }
+                }
+                R.id.moveBitToExercise -> {
+                    bitToMove = bit
+                    val intent = Intent(this, SearchActivity::class.java)
+                    intent.putExtra("onSelect", SelectionMode.RETURN_VARIATION.name)
+                    startActivityForResult(intent, IntentReference.SEARCH_LIST)
                 }
                 R.id.removeBit -> {
                     if (deletionPref == "prompt") {

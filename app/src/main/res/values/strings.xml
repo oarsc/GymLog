@@ -132,6 +132,7 @@
     <string name="dialog_move_up">Move up</string>
     <string name="dialog_move_down">Move down</string>
     <string name="dialog_move_to_bottom">Move to bottom</string>
+    <string name="dialog_move_to_exercise">Move to exercise</string>
     <string name="dialog_remove_weight_period">Remove weight period</string>
     <string name="dialog_remove_weight_period_modification">Remove modification</string>
     <string name="dialog_confirm_remove_exercise_title">Removing exercise</string>

@@ -12,6 +12,11 @@
         android:title="@string/dialog_edit_log" />
 
     <item
+        android:id="@+id/moveBitToExercise"
+        android:icon="@drawable/ic_swap_24dp"
+        android:title="@string/dialog_move_to_exercise" />
+
+    <item
         android:id="@+id/removeBit"
         android:icon="@drawable/ic_remove_24dp"
         android:title="@string/dialog_remove_log" />
