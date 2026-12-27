@@ -11,6 +11,7 @@ import org.oar.gymlog.R
 import org.oar.gymlog.model.Variation
 import org.oar.gymlog.ui.common.notifications.NotificationLoggingService
 import org.oar.gymlog.util.DateUtils.isSystemTimePast
+import org.oar.gymlog.wear.WearBridge
 
 class NotificationService(private val context: Context) {
 
@@ -35,11 +36,13 @@ class NotificationService(private val context: Context) {
 
         intent.action = NotificationLoggingService.ACTION_START
         ContextCompat.startForegroundService(context, intent)
+        WearBridge.publish(context)
     }
 
     fun editNotification(endTime: Long) {
         if (lastEndTime.isSystemTimePast && endTime.isSystemTimePast) {
             lastEndTime = endTime
+            WearBridge.publish(context)
             return
         }
         lastEndTime = endTime
@@ -48,12 +51,14 @@ class NotificationService(private val context: Context) {
         intent.putExtra("milliseconds", lastEndTime)
         intent.action = NotificationLoggingService.ACTION_REPLACE
         ContextCompat.startForegroundService(context, intent)
+        WearBridge.publish(context)
     }
 
     fun hideNotification() {
         val intent = Intent(context, NotificationLoggingService::class.java)
         context.stopService(intent)
         lastEndTime = 0L
+        WearBridge.publish(context)
     }
 
     fun createNotificationsChannel() {

@@ -114,6 +114,18 @@
             android:foregroundServiceType="mediaPlayback|dataSync"
             android:permission="android.permission.FOREGROUND_SERVICE" />
 
+        <service
+            android:name=".wear.GymLogWearListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:scheme="wear"
+                    android:host="*"
+                    android:pathPrefix="/gymlog" />
+            </intent-filter>
+        </service>
+
 <!--        <receiver-->
 <!--            android:name=".ui.common.notifications.NotificationLoggingService$ScheduledNotificationBroadcastReceiver"-->
 <!--            android:enabled="true"-->

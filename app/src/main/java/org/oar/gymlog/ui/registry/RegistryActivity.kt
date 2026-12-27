@@ -63,6 +63,7 @@ import org.oar.gymlog.util.extensions.PreferencesExts.loadBoolean
 import org.oar.gymlog.util.extensions.PreferencesExts.loadString
 import org.oar.gymlog.util.extensions.model.ExerciseExts.defaultVariation
 import org.oar.gymlog.util.extensions.model.ExerciseExts.gymVariations
+import org.oar.gymlog.wear.WearBridge
 import java.math.BigDecimal
 
 class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(ActivityRegistryBinding::inflate) {
@@ -651,6 +652,12 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
         } else {
             binding.editReps.setText("10")
         }
+        WearBridge.onRegistryState(
+            this, exercise, variation,
+            binding.editReps.integer,
+            binding.editWeight.text.toString(),
+            internationalSystem
+        )
     }
 
     private fun loadMoreHistory() {

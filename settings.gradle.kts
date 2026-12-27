@@ -22,4 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "GymLog"
 include(":app")
+include(":wear")
  

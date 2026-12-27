@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.dropbox.android)
     implementation(libs.flexbox)
     implementation(libs.mp.android.chart)
+    implementation(libs.play.services.wearable)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
