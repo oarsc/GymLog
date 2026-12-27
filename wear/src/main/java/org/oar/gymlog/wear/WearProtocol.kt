@@ -18,7 +18,6 @@ object WearProtocol {
 data class WearState(
     val exerciseName: String = "",
     val variationName: String = "",
-    val exerciseId: Int = 0,
     val variationId: Int = 0,
     val reps: Int = 10,
     /** Weight as shown in the phone form (partial weight, per variation spec). */
@@ -35,7 +34,6 @@ data class WearState(
         fun from(map: DataMap): WearState = WearState(
             exerciseName = map.getString("exerciseName", ""),
             variationName = map.getString("variationName", ""),
-            exerciseId = map.getInt("exerciseId", 0),
             variationId = map.getInt("variationId", 0),
             reps = map.getInt("reps", 10),
             weight = map.getString("weight", "0"),

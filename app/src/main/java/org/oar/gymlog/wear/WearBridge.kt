@@ -3,7 +3,6 @@ package org.oar.gymlog.wear
 import android.content.Context
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
-import org.oar.gymlog.model.Exercise
 import org.oar.gymlog.model.Variation
 import org.oar.gymlog.service.NotificationService
 import org.oar.gymlog.util.Data
@@ -27,7 +26,6 @@ object WearBridge {
     data class Snapshot(
         val exerciseName: String = "",
         val variationName: String = "",
-        val exerciseId: Int = 0,
         val variationId: Int = 0,
         val reps: Int = 10,
         val weight: String = "0",
@@ -41,21 +39,19 @@ object WearBridge {
 
     fun onRegistryState(
         context: Context,
-        exercise: Exercise,
-        variation: Variation,
-        reps: Int,
-        weight: String,
-        internationalSystem: Boolean
+        variation: Variation? = null,
+        reps: Int = snapshot.reps,
+        weight: String = snapshot.weight,
+        internationalSystem: Boolean = snapshot.internationalSystem
     ) {
         snapshot = Snapshot(
-            exerciseName = exercise.name,
-            variationName = if (variation.default) "" else variation.name,
-            exerciseId = exercise.id,
-            variationId = variation.id,
+            exerciseName = variation?.exercise?.name ?: snapshot.exerciseName,
+            variationName = variation?.let { if (it.default) "" else it.name } ?: snapshot.variationName,
+            variationId = variation?.id ?: snapshot.variationId,
             reps = reps,
             weight = weight,
-            step = variation.step.stripTrailingZeros().toPlainString(),
-            internationalSystem = internationalSystem
+            step = variation?.step?.stripTrailingZeros()?.toPlainString() ?: snapshot.step,
+            internationalSystem = internationalSystem,
         )
         publish(context)
     }
@@ -74,7 +70,6 @@ object WearBridge {
         val request = PutDataMapRequest.create(PATH_STATE).apply {
             dataMap.putString("exerciseName", current.exerciseName)
             dataMap.putString("variationName", current.variationName)
-            dataMap.putInt("exerciseId", current.exerciseId)
             dataMap.putInt("variationId", current.variationId)
             dataMap.putInt("reps", current.reps)
             dataMap.putString("weight", current.weight)

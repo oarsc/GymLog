@@ -580,6 +580,11 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
             binding.weightSpecIcon.visibility = View.VISIBLE
             binding.weightSpecIcon.setImageResource(variation.weightSpec.icon)
         }
+
+        WearBridge.onRegistryState(
+            context = this,
+            variation = variation
+        )
     }
 
     private fun updateSuperSetIcon(noAnimate: Boolean = false) {
@@ -653,10 +658,11 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
             binding.editReps.setText("10")
         }
         WearBridge.onRegistryState(
-            this, exercise, variation,
-            binding.editReps.integer,
-            binding.editWeight.text.toString(),
-            internationalSystem
+            context = this,
+            variation = variation,
+            reps = binding.editReps.integer,
+            weight = binding.editWeight.text.toString(),
+            internationalSystem = internationalSystem
         )
     }
 
@@ -800,8 +806,9 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
                         enableSuperSetNavigation = true
                     }
                     startTimer()
-                    if (!locked)
+                    if (!locked) {
                         precalculateWeight()
+                    }
                 }
             }
             if (!instant) {
