@@ -6,6 +6,7 @@ import com.google.android.gms.wearable.Wearable
 import org.oar.gymlog.model.Variation
 import org.oar.gymlog.service.NotificationService
 import org.oar.gymlog.util.Data
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Phone side of the Wear OS bridge.
@@ -33,40 +34,81 @@ object WearBridge {
         val internationalSystem: Boolean = true
     )
 
-    @Volatile
-    var snapshot: Snapshot = Snapshot()
-        private set
+    // Updated from the UI thread (RegistryActivity), the listener thread
+    // (watch commands) and the notification service, so every update goes
+    // through updateAndGet: a partial update must merge against the latest
+    // snapshot, never against values read before a concurrent registration.
+    private val snapshotRef = AtomicReference(Snapshot())
 
+    val snapshot: Snapshot
+        get() = snapshotRef.get()
+
+    // Set by RegistryActivity while it is alive, so a set logged from the
+    // watch refreshes the open registry screen instead of only showing up
+    // after leaving and re-entering it. Invoked with the variation id of
+    // the logged set, on the database thread; the activity is responsible
+    // for checking the variation and hopping to the UI thread.
+    @Volatile
+    private var bitRegisteredListener: ((Int) -> Unit)? = null
+
+    fun setBitRegisteredListener(listener: (Int) -> Unit) {
+        bitRegisteredListener = listener
+    }
+
+    fun clearBitRegisteredListener(listener: (Int) -> Unit) {
+        // Only clear our own registration: when switching variation the new
+        // activity may register before the old one is destroyed.
+        if (bitRegisteredListener === listener) {
+            bitRegisteredListener = null
+        }
+    }
+
+    /**
+     * Partial update: any argument left null keeps its current snapshot
+     * value, same as calling [publish] directly for the untouched fields.
+     */
     fun onRegistryState(
         context: Context,
         variation: Variation? = null,
-        reps: Int = snapshot.reps,
-        weight: String = snapshot.weight,
-        internationalSystem: Boolean = snapshot.internationalSystem
+        reps: Int? = null,
+        weight: String? = null,
+        internationalSystem: Boolean? = null
     ) {
-        snapshot = Snapshot(
-            exerciseName = variation?.exercise?.name ?: snapshot.exerciseName,
-            variationName = variation?.let { if (it.default) "" else it.name } ?: snapshot.variationName,
-            variationId = variation?.id ?: snapshot.variationId,
-            reps = reps,
-            weight = weight,
-            step = variation?.step?.stripTrailingZeros()?.toPlainString() ?: snapshot.step,
-            internationalSystem = internationalSystem,
-        )
+        snapshotRef.updateAndGet { current ->
+            Snapshot(
+                exerciseName = variation?.exercise?.name ?: current.exerciseName,
+                variationName = variation?.let { if (it.default) "" else it.name }
+                    ?: current.variationName,
+                variationId = variation?.id ?: current.variationId,
+                reps = reps ?: current.reps,
+                weight = weight ?: current.weight,
+                step = variation?.step?.stripTrailingZeros()?.toPlainString() ?: current.step,
+                internationalSystem = internationalSystem ?: current.internationalSystem,
+            )
+        }
         publish(context)
     }
 
-    fun onRegistered(context: Context, reps: Int, weight: String, internationalSystem: Boolean) {
-        snapshot = snapshot.copy(
-            reps = reps,
-            weight = weight,
-            internationalSystem = internationalSystem
-        )
+    fun onRegistered(
+        context: Context,
+        variationId: Int,
+        reps: Int,
+        weight: String,
+        internationalSystem: Boolean
+    ) {
+        snapshotRef.updateAndGet { current ->
+            current.copy(
+                reps = reps,
+                weight = weight,
+                internationalSystem = internationalSystem
+            )
+        }
         publish(context)
+        bitRegisteredListener?.invoke(variationId)
     }
 
     fun publish(context: Context) {
-        val current = snapshot
+        val current = snapshotRef.get()
         val request = PutDataMapRequest.create(PATH_STATE).apply {
             dataMap.putString("exerciseName", current.exerciseName)
             dataMap.putString("variationName", current.variationName)

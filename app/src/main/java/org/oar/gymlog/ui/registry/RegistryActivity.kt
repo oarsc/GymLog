@@ -86,6 +86,14 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
     private var latestVariationIds = emptyList<Int>()
     private var bitToMove: Bit? = null
 
+    // A set logged from the watch lands in the database behind this
+    // screen's back; refresh the log in place when it is this variation.
+    private val wearBitRegisteredListener: (Int) -> Unit = { variationId ->
+        if (variationId == variation.id) {
+            refreshLogAfterWearRegistration()
+        }
+    }
+
     override fun preLoad(savedInstanceState: Bundle?) {
         // Set initial size for hidden views
         binding.activeSuperset.layoutParams.height = 1
@@ -319,6 +327,13 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
         }
 
         precalculateWeight()
+
+        WearBridge.setBitRegisteredListener(wearBitRegisteredListener)
+    }
+
+    override fun onDestroy() {
+        WearBridge.clearBitRegisteredListener(wearBitRegisteredListener)
+        super.onDestroy()
     }
 
     private fun toggleSuperSet(value: Boolean = Data.superSet == null) {
@@ -536,6 +551,38 @@ class RegistryActivity : DatabaseAppCompatActivity<ActivityRegistryBinding>(Acti
             db.bitDao().getHistory(Data.gym?.id ?: 0, variation.id, LOG_PAGES_SIZE)
 
         return history.map { Bit(it) }
+    }
+
+    /**
+     * Reloads the log after a set was registered from the watch, mirroring
+     * what [saveBitLog] does after saving on the phone: new entry visible,
+     * instant button offered, countdown running and, unless locked, the
+     * form precalculated for the next set (which also republishes it to
+     * the watch). Called on the database thread via WearBridge.
+     */
+    private fun refreshLogAfterWearRegistration() {
+        dbThread { db ->
+            val newBits = loadHistory(db)
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+
+                log.clear()
+                log.addAll(newBits)
+                logListHandler.fullyLoaded = newBits.size < LOG_PAGES_SIZE - 1
+                binding.logList.setListData(newBits)
+                binding.logList.notifyDataSetChanged()
+                binding.logList.scrollToPosition(0)
+
+                toggleInstantButton(true)
+                if (!NotificationService.lastEndTime.isSystemTimePast) {
+                    updateRunningTimer()
+                }
+                if (!locked) {
+                    precalculateWeight()
+                }
+            }
+        }
     }
 
     private fun showWeightDialog(weightEditText: EditText) {

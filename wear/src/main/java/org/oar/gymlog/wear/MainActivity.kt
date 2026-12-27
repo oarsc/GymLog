@@ -150,11 +150,15 @@ private fun GymLogWearScreen(
     }
     val remainingSeconds = ((state.timerEndMs - now) / 1000).coerceAtLeast(0)
 
-    // Local editing copies, re-seeded whenever the phone publishes new values.
-    var reps by remember(state.variationId, state.reps, state.updatedAt) {
+    // Local editing copies. They are re-seeded only when the variation or
+    // the published reps/weight actually change, so publishes that only
+    // carry a new step or timer end (or nothing new at all) do not wipe
+    // edits made on the watch that have not been logged yet. The step is
+    // read live from state, so step changes still apply immediately.
+    var reps by remember(state.variationId, state.reps) {
         mutableStateOf(state.reps)
     }
-    var weight by remember(state.variationId, state.weight, state.updatedAt) {
+    var weight by remember(state.variationId, state.weight) {
         mutableStateOf(state.weight)
     }
 

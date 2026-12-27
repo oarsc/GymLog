@@ -89,7 +89,7 @@ class GymLogWearListenerService : WearableListenerService() {
                 if (!instant) {
                     startRestTimer(variation.restTime, variation)
                 }
-                WearBridge.onRegistered(this, reps, weightText, internationalSystem)
+                WearBridge.onRegistered(this, variationId, reps, weightText, internationalSystem)
                 ack(nodeId, "Set logged")
             } catch (e: Exception) {
                 ack(nodeId, "Failed to log set")
